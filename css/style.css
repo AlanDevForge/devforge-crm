@@ -148,3 +148,118 @@ tr.row-link:hover td{background:#FDF6F4;cursor:pointer}
 .reset-zone p{font-size:12px;color:#791F1F;line-height:1.6;margin-bottom:12px}
 .storage-info{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:12px;color:var(--text2);line-height:1.7}
 .storage-info strong{color:var(--text)}
+
+/* Ticket escalation feature */
+.escalate-btn {
+  background: #EEEDFE;
+  color: #3C3489;
+  border-color: #AFA9EC;
+}
+.escalate-btn:hover {
+  background: #CECBF6;
+}
+.escalate-disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.escalation-log {
+  background: #EEEDFE;
+  border-left: 3px solid #7F77DD;
+  border-radius: 0 7px 7px 0;
+  padding: 8px 11px;
+  margin-bottom: 4px;
+}
+.escalation-log .log-meta {
+  color: #3C3489;
+}
+
+/* Customer satisfaction feature for resolved tickets */
+.stars {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0;
+}
+.star {
+  font-size: 22px;
+  cursor: pointer;
+  color: #D3D1C7;
+  transition: color 0.1s;
+  line-height: 1;
+}
+.star.active {
+  color: #F5A623;
+}
+.star:hover {
+  color: #F5A623;
+}
+.satisfaction-summary {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.satisfaction-score {
+  font-size: 32px;
+  font-weight: 700;
+  color: #F5A623;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.satisfaction-label {
+  font-size: 11px;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 12px;
+}
+.sat-bar-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text2);
+  margin-bottom: 6px;
+}
+.sat-star-label {
+  width: 32px;
+  flex-shrink: 0;
+  font-weight: 500;
+}
+.sat-bar-track {
+  flex: 1;
+  background: var(--surface2);
+  border-radius: 4px;
+  height: 7px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.sat-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: #F5A623;
+  transition: width 0.4s ease;
+}
+.sat-count {
+  width: 20px;
+  text-align: right;
+  flex-shrink: 0;
+  color: var(--text3);
+}
+.csat-badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 500;
+  background: #FEF9EE;
+  color: #5A3806;
+}
+.csat-badge.good {
+  background: #EAF3DE;
+  color: #235010;
+}
+.csat-badge.great {
+  background: #E1F5EE;
+  color: #064030;
+}

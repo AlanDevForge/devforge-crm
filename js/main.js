@@ -110,40 +110,67 @@ function renderDash(){
   const maxS=topS.length?topS[0][1]:1;
   const lv={L0:0,L1:0,L2:0,L3:0,L4:0};TICKETS.forEach(t=>{if(lv[t.level]!==undefined)lv[t.level]++;});
   const maxL=Math.max(1,...Object.values(lv));
+  const rated = TICKETS.filter(t => t.satisfaction);
+  const avgSat = rated.length
+    ? (rated.reduce((sum, t) => sum + t.satisfaction, 0) / rated.length).toFixed(1)
+    : null;
+  const satCounts = [1,2,3,4,5].map(i => rated.filter(t => t.satisfaction === i).length);
+  const maxSat = Math.max(1, ...satCounts);
+  const satClass = avgSat >= 4.5 ? 'great' : avgSat >= 3.5 ? 'good' : '';
   return `
-  <div class="stat-grid">
-    <div class="stat-card"><div class="stat-label">Total clients</div><div class="stat-val">${CLIENTS.length}</div><div class="stat-sub">across Ireland</div></div>
-    <div class="stat-card"><div class="stat-label">Open tickets</div><div class="stat-val" style="color:var(--df-red)">${open}</div><div class="stat-sub">${crit} critical</div></div>
-    <div class="stat-card"><div class="stat-label">Resolved this week</div><div class="stat-val" style="color:#1D9E75">${res}</div><div class="stat-sub">last 7 days</div></div>
-    <div class="stat-card"><div class="stat-label">Total tickets</div><div class="stat-val">${TICKETS.length}</div><div class="stat-sub">all levels</div></div>
-  </div>
-  <div class="level-legend">
-    ${Object.entries(LEVEL_META).map(([k,v])=>`<div class="legend-item"><div class="legend-dot" style="background:${v.color}"></div><strong>${k}</strong> — ${v.label.split('—')[1].trim()}</div>`).join('')}
-  </div>
-  <div class="grid-2">
-    <div class="card"><div class="card-header">Tickets by support level</div>
-      <div style="padding:14px 16px">${Object.entries(lv).map(([l,n])=>`<div class="bar-wrap">
-        <div class="bar-lbl"><span style="font-weight:500">${l}</span><span style="color:var(--text3);flex:1;padding-left:6px">${LEVEL_META[l].label.split('—')[1].trim()}</span><strong>${n}</strong></div>
-        <div class="bar-track"><div class="bar-fill" style="width:${Math.round(n/maxL*100)}%;background:${LEVEL_META[l].color}"></div></div>
-      </div>`).join('')}</div>
+    <div class="stat-grid">
+        <div class="stat-card"><div class="stat-label">Total clients</div><div class="stat-val">${CLIENTS.length}</div><div class="stat-sub">across Ireland</div></div>
+        <div class="stat-card"><div class="stat-label">Open tickets</div><div class="stat-val" style="color:var(--df-red)">${open}</div><div class="stat-sub">${crit} critical</div></div>
+        <div class="stat-card"><div class="stat-label">Resolved this week</div><div class="stat-val" style="color:#1D9E75">${res}</div><div class="stat-sub">last 7 days</div></div>
+        <div class="stat-card"><div class="stat-label">Total tickets</div><div class="stat-val">${TICKETS.length}</div><div class="stat-sub">all levels</div></div>
     </div>
-    <div class="card"><div class="card-header">Clients by sector</div>
-      <div style="padding:14px 16px">${topS.map(([s,n])=>`<div class="bar-wrap">
-        <div class="bar-lbl"><span>${s}</span><strong>${n}</strong></div>
-        <div class="bar-track"><div class="bar-fill" style="width:${Math.round(n/maxS*100)}%;background:var(--df-amber)"></div></div>
-      </div>`).join('')}</div>
+    <div class="satisfaction-summary">
+        <div style="display:flex;align-items:flex-start;gap:24px">
+        <div>
+        <div class="satisfaction-score">${avgSat || '—'}</div>
+        <div class="satisfaction-label">Avg. satisfaction</div>
+            ${avgSat ? `<span class="csat-badge ${satClass}">${starDesc(Math.round(avgSat))}</span>` : '<span style="font-size:12px;color:var(--text3)">No ratings yet — resolve a ticket and log CSAT to see data here.</span>'}
+        </div>
+        <div style="flex:1">
+            ${[5,4,3,2,1].map(i => `
+            <div class="sat-bar-label">
+                <span class="sat-star-label">${i} &#9733;</span>
+                <div class="sat-bar-track"><div class="sat-bar-fill" style="width:${Math.round(satCounts[i-1]/maxSat*100)}%"></div></div>
+                    <span class="sat-count">${satCounts[i-1]}</span>
+                </div>`).join('')}
+            </div>
+        </div>
     </div>
-  </div>
-  <div class="card"><div class="card-header">Recent ticket activity</div>
-    <table><thead><tr><th>ID</th><th>Client</th><th>Subject</th><th>Level</th><th>Status</th><th>Analyst</th></tr></thead>
-    <tbody>${TICKETS.slice(0,6).map(t=>`<tr class="row-link" onclick="openTicketById('${esc(t.id)}')">
-      <td style="font-family:monospace;font-size:11px;color:var(--text3)">${esc(t.id)}</td>
-      <td>${esc(t.client)}</td><td>${esc(t.subject)}</td>
-      <td><span class="badge b-${t.level.toLowerCase()}">${t.level}</span></td>
-      <td><span class="badge b-${t.status.toLowerCase()}">${t.status}</span></td>
-      <td style="color:var(--text2)">${esc(t.analyst)}</td>
-    </tr>`).join('')}</tbody></table>
-  </div>`;
+    <div class="level-legend">
+        ${Object.entries(LEVEL_META).map(([k,v])=>`<div class="legend-item"><div class="legend-dot" style="background:${v.color}"></div><strong>${k}</strong> — ${v.label.split('—')[1].trim()}</div>`).join('')}
+    </div>
+    <div class="grid-2">
+        <div class="card"><div class="card-header">Tickets by support level</div>
+            <div style="padding:14px 16px">${Object.entries(lv).map(([l,n])=>`<div class="bar-wrap">
+            <div class="bar-lbl"><span style="font-weight:500">${l}</span><span style="color:var(--text3);flex:1;padding-left:6px">${LEVEL_META[l].label.split('—')[1].trim()}</span><strong>${n}</strong></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.round(n/maxL*100)}%;background:${LEVEL_META[l].color}"></div></div>
+            </div>`).join('')}</div>
+        </div>
+        <div class="card"><div class="card-header">Clients by sector</div>
+            <div style="padding:14px 16px">${topS.map(([s,n])=>`<div class="bar-wrap">
+                <div class="bar-lbl"><span>${s}</span><strong>${n}</strong></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${Math.round(n/maxS*100)}%;background:var(--df-amber)"></div></div>
+            </div>`).join('')}</div>
+        </div>
+    </div>
+    <div class="card"><div class="card-header">Recent ticket activity</div>
+        <table>
+            <thead><tr><th>ID</th><th>Client</th><th>Subject</th><th>Level</th><th>Status</th><th>Analyst</th></tr></thead>
+            <tbody>${TICKETS.slice(0,6).map(t=>`<tr class="row-link" onclick="openTicketById('${esc(t.id)}')">
+                <td style="font-family:monospace;font-size:11px;color:var(--text3)">${esc(t.id)}</td>
+                <td>${esc(t.client)}</td><td>${esc(t.subject)}</td>
+                <td><span class="badge b-${t.level.toLowerCase()}">${t.level}</span></td>
+                <td><span class="badge b-${t.status.toLowerCase()}">${t.status}</span></td>
+                <td style="color:var(--text2)">${esc(t.analyst)}</td>
+                </tr>`).join('')}
+            </tbody>
+        </table>
+    </div>`;
 }
 
 // ─── Clients ──────────────────────────────────────────────────────────────────
@@ -186,16 +213,17 @@ function renderTickets(){
   <div class="card"><table>
     <thead><tr><th>ID</th><th>Client</th><th>Subject</th><th>Level</th><th>Priority</th><th>Status</th><th>Analyst</th><th></th></tr></thead>
     <tbody>${f.length?f.map(t=>`<tr class="row-link" onclick="openTicketById('${esc(t.id)}')">
-      <td style="font-family:monospace;font-size:11px;color:var(--text3)">${esc(t.id)}</td>
-      <td>${esc(t.client)}</td><td>${esc(t.subject)}</td>
-      <td><span class="badge b-${t.level.toLowerCase()}">${t.level}</span></td>
-      <td><span class="badge ${pCls(t.priority)}">${t.priority}</span></td>
-      <td><span class="badge b-${t.status.toLowerCase()}">${t.status}</span></td>
-      <td style="font-size:12px;color:var(--text2)">${esc(t.analyst)}</td>
-      <td onclick="event.stopPropagation()"><div class="actions-cell">
-        <button class="btn btn-sm btn-icon" onclick="openEditModal('ticket','${esc(t.id)}')" title="Edit">&#9998;</button>
-        <button class="btn btn-sm btn-icon btn-danger" onclick="confirmDelete('ticket','${esc(t.id)}','${esc(t.subject)}')" title="Delete">&#128465;</button>
-      </div></td>
+        <td style="font-family:monospace;font-size:11px;color:var(--text3)">${esc(t.id)}</td>
+        <td>${esc(t.client)}</td><td>${esc(t.subject)}</td>
+        <td><span class="badge b-${t.level.toLowerCase()}">${t.level}</span></td>
+        <td><span class="badge ${pCls(t.priority)}">${t.priority}</span></td>
+        <td><span class="badge b-${t.status.toLowerCase()}">${t.status}</span></td>
+        <td style="font-size:12px;color:var(--text2)">${esc(t.analyst)}</td>
+        <td onclick="event.stopPropagation()">
+            <div class="actions-cell">
+                <button class="btn btn-sm btn-icon" onclick="openEditModal('ticket','${esc(t.id)}')" title="Edit">&#9998;</button>
+            </div>
+        </td>
     </tr>`).join(''):`<tr><td colspan="8" style="text-align:center;color:var(--text3);padding:24px">No tickets match the current filters.</td></tr>`}</tbody>
   </table></div>`;
 }
@@ -315,14 +343,39 @@ function openClient(id){
 }
 
 function openTicketById(id){const t=TICKETS.find(x=>x.id===id);if(t)openTicket(t);}
+
 function openTicket(t){
-  const meta=LEVEL_META[t.level]||LEVEL_META.L1;
-  document.getElementById('panel-title').textContent=t.id;
-  document.getElementById('panel-body').innerHTML=`
+    const meta=LEVEL_META[t.level]||LEVEL_META.L1;
+    const levels=['L0','L1','L2','L3','L4'];
+    const atMaxLevel=levels.indexOf(t.level)>=levels.length-1;
+    const isResolved=t.status==='Resolved';
+
+    document.getElementById('panel-title').textContent=t.id;
+    document.getElementById('panel-body').innerHTML=`
     <div class="fl"><div class="fl-label">Subject</div><div class="fl-val" style="font-weight:600;font-size:14px">${esc(t.subject)}</div></div>
-    <div style="display:flex;gap:6px;margin-bottom:14px">
-      <button class="btn btn-sm" onclick="openEditModal('ticket','${esc(t.id)}')">&#9998; Edit</button>
-      <button class="btn btn-sm btn-danger" onclick="confirmDelete('ticket','${esc(t.id)}','${esc(t.subject)}')">&#128465; Delete</button>
+    <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap">
+        <button class="btn btn-sm ${isResolved?'escalate-disabled':''}"
+            onclick="${isResolved?'':(`openEditModal('ticket','${esc(t.id)}')`)}"
+            title="${isResolved?'Cannot edit a resolved ticket':'Edit ticket'}">
+            &#9998; Edit
+        </button>
+        <button class="btn btn-sm escalate-btn ${(atMaxLevel||isResolved)?'escalate-disabled':''}"
+            onclick="${(atMaxLevel||isResolved)?'':(`openEscalateModal('${esc(t.id)}')`)}"
+            title="${isResolved?'Cannot escalate a resolved ticket':atMaxLevel?'Already at maximum support level (L4)':'Escalate to next support level'}">
+            &#8679; Escalate
+        </button>
+        <button class="btn btn-sm ${t.satisfaction?'escalate-disabled':t.status!=='Resolved'?'escalate-disabled':''}"
+            onclick="${t.satisfaction?'':t.status==='Resolved'?`openSatisfactionModal('${esc(t.id)}')`:''}"
+            title="${t.satisfaction?`Already rated ${t.satisfaction}/5 — ${starDesc(t.satisfaction)}`:t.status!=='Resolved'?'Only available on resolved tickets':'Log customer satisfaction rating'}">
+            &#9733; ${t.satisfaction?`${t.satisfaction}/5`:'CSAT'}
+        </button>
+        ${isResolved?`
+            <button class="btn btn-sm" style="background:#E1F5EE;color:#064030;border-color:#5DCAA5"
+                onclick="reopenTicket('${esc(t.id)}')"
+                title="Reopen this ticket">
+                &#8635; Reopen
+            </button>`:''
+        }
     </div>
     <div class="level-box" style="background:${meta.color}14;border-left:3px solid ${meta.color}">
       <div style="font-size:11px;font-weight:700;color:${meta.color};margin-bottom:4px">${meta.label}</div>
@@ -337,13 +390,23 @@ function openTicket(t){
       <div class="fl"><div class="fl-label">Date raised</div><div class="fl-val">${esc(t.date)}</div></div>
     </div>
     <div id="tn" style="display:none">
-      <div id="notes-list">${t.notes.map((n,j)=>`<div class="log-item"><div class="log-meta">Entry ${j+1}</div><div class="log-note">${esc(n)}</div></div>`).join('')}</div>
+      <div id="notes-list">${t.notes.map((n,j)=>`<div class="log-item ${n.startsWith('[ESCALATION')?'escalation-log':''}"><div class="log-meta">Entry ${j+1}</div><div class="log-note">${esc(n)}</div></div>`).join('')}</div>
       <div style="margin-top:12px">
         <textarea id="new-note" style="width:100%;padding:8px;border:1px solid var(--border2);border-radius:7px;font-size:12px;background:var(--surface2);color:var(--text);font-family:inherit;resize:vertical;height:70px;outline:none" placeholder="Add interaction note…"></textarea>
         <button class="btn btn-brand" style="margin-top:6px;font-size:12px;padding:6px 14px" onclick="addNote('${esc(t.id)}')">Log note</button>
       </div>
     </div>`;
   document.getElementById('detail-panel').classList.add('open');
+}
+
+function reopenTicket(tid){
+  const t=TICKETS.find(x=>x.id===tid);
+  if(!t)return;
+  t.status='Open';
+  t.notes.push(`[REOPENED] ${today()} — Ticket reopened by J. Murphy.`);
+  saveToStorage();
+  render();
+  openTicket(t);
 }
 
 function openContact(id){
@@ -438,9 +501,179 @@ function createForm(type,rec){
     <div class="ff"><label>Phone</label><input type="tel" id="m-phone" value="${rec?esc(rec.phone):''}"></div>`;
 }
 
+function openEscalateModal(tid) {
+  const t = TICKETS.find(x => x.id === tid);
+  if (!t) return;
+
+  const levels = ['L0', 'L1', 'L2', 'L3', 'L4'];
+  const currentIndex = levels.indexOf(t.level);
+
+  if (currentIndex >= levels.length - 1) return; // already at L4
+
+  const nextLevel = levels[currentIndex + 1];
+  const meta = LEVEL_META[nextLevel];
+
+  modalMode = 'escalate';
+  modalType = 'ticket';
+  editId = tid;
+
+  document.getElementById('modal-title').textContent = 'Escalate ticket';
+  document.getElementById('modal-sub').textContent = `${tid} — escalating from ${t.level} to ${nextLevel}`;
+  document.getElementById('modal-save-btn').textContent = 'Confirm escalation';
+  document.getElementById('modal-body').innerHTML = `
+    <div style="background:${meta.color}14;border-left:3px solid ${meta.color};border-radius:0 8px 8px 0;padding:10px 12px;margin-bottom:14px">
+      <div style="font-size:11px;font-weight:700;color:${meta.color};margin-bottom:3px">
+        Escalating to ${meta.label}
+      </div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.5">${meta.desc}</div>
+    </div>
+    <div class="ff">
+      <label>Reason for escalation</label>
+      <textarea id="m-escalate-reason" rows="4"
+        placeholder="Describe why this ticket is being escalated and what has already been attempted…"
+        style="resize:vertical"></textarea>
+    </div>
+    <div class="ff">
+      <label>Escalating analyst</label>
+      <select id="m-escalate-analyst">
+        ${ANALYSTS.map(a => `<option>${esc(a)}</option>`).join('')}
+      </select>
+    </div>`;
+
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function executeEscalation() {
+  const t = TICKETS.find(x => x.id === editId);
+  if (!t) return;
+
+  const levels = ['L0', 'L1', 'L2', 'L3', 'L4'];
+  const currentIndex = levels.indexOf(t.level);
+  if (currentIndex >= levels.length - 1) return;
+
+  const prevLevel = t.level;
+  const nextLevel = levels[currentIndex + 1];
+  const reason = g('m-escalate-reason') || 'No reason provided.';
+  const analyst = g('m-escalate-analyst') || 'J. Murphy';
+  const timestamp = today();
+
+  t.level = nextLevel;
+  t.status = 'Pending';
+  t.analyst = analyst;
+  t.notes.push(
+    `[ESCALATION ${prevLevel} → ${nextLevel}] ${timestamp} — Escalated by ${analyst}. Reason: ${reason}`
+  );
+
+  saveToStorage();
+  closeModal();
+  openTicket(t);
+  render();
+}
+
+function openSatisfactionModal(tid) {
+  const t = TICKETS.find(x => x.id === tid);
+  if (!t) return;
+
+  modalMode = 'satisfaction';
+  editId = tid;
+
+  document.getElementById('modal-title').textContent = 'Log customer satisfaction';
+  document.getElementById('modal-sub').textContent = `${tid} — ${t.subject}`;
+  document.getElementById('modal-save-btn').textContent = 'Save rating';
+
+  const current = t.satisfaction || 0;
+
+  document.getElementById('modal-body').innerHTML = `
+    <p style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:16px">
+      Record the customer's satisfaction with how this ticket was handled.
+      This feeds into the organisation's overall support quality metrics.
+    </p>
+    <div class="ff">
+      <label>Customer satisfaction rating</label>
+      <div class="stars" id="star-rating">
+        ${[1,2,3,4,5].map(i => `
+          <span class="star ${current >= i ? 'active' : ''}"
+            data-val="${i}"
+            onclick="setStar(${i})"
+            onmouseover="hoverStar(${i})"
+            onmouseout="resetStars()">&#9733;</span>
+        `).join('')}
+      </div>
+      <input type="hidden" id="m-satisfaction" value="${current}">
+      <div id="star-desc" style="font-size:12px;color:var(--text3);margin-top:4px;min-height:18px">
+        ${current ? starDesc(current) : 'Click a star to rate'}
+      </div>
+    </div>
+    <div class="ff">
+      <label>Feedback notes (optional)</label>
+      <textarea id="m-sat-notes" rows="3"
+        placeholder="Any specific feedback from the customer…"
+        style="resize:vertical">${t.satisfactionNote || ''}</textarea>
+    </div>`;
+
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function setStar(val) {
+  document.getElementById('m-satisfaction').value = val;
+  document.getElementById('star-desc').textContent = starDesc(val);
+  renderStars(val);
+}
+
+function hoverStar(val) { renderStars(val); }
+
+function resetStars() {
+  const current = parseInt(document.getElementById('m-satisfaction').value) || 0;
+  renderStars(current);
+}
+
+function renderStars(val) {
+  document.querySelectorAll('#star-rating .star').forEach(s => {
+    s.classList.toggle('active', parseInt(s.dataset.val) <= val);
+  });
+}
+
+function starDesc(val) {
+  return ['', 'Very dissatisfied', 'Dissatisfied', 'Neutral', 'Satisfied', 'Very satisfied'][val] || '';
+}
+
+function executeSatisfaction() {
+  const t = TICKETS.find(x => x.id === editId);
+  if (!t) return;
+
+  const rating = parseInt(g('m-satisfaction')) || 0;
+  if (!rating) {
+    document.getElementById('star-desc').textContent = 'Please select a rating before saving.';
+    document.getElementById('star-desc').style.color = 'var(--df-red)';
+    return;
+  }
+
+  const notes = g('m-sat-notes');
+  t.satisfaction = rating;
+  t.satisfactionNote = notes;
+
+  const entry = `[SATISFACTION ${rating}/5 — ${starDesc(rating)}]${notes ? ' Customer note: ' + notes : ''}`;
+  t.notes.push(entry);
+
+  saveToStorage();
+  closeModal();
+  render();
+  openTicket(t);
+}
+
 function g(id){const el=document.getElementById(id);return el?el.value.trim():'';}
 
 function saveModal(){
+    if (modalMode === 'escalate') {
+        executeEscalation();
+        return;
+    }
+
+    if (modalMode === 'satisfaction') {
+        executeSatisfaction();
+        return;
+    }
+
   if(modalMode==='create'){
     if(modalType==='client'){
       CLIENTS.push({id:nextId(CLIENTS),name:g('m-name')||'New Client',sector:g('m-sector')||'—',county:g('m-county')||'—',contact:g('m-contact')||'—',email:g('m-email')||'—',phone:g('m-phone')||'—',tier:g('m-tier'),status:g('m-status')||'Active',since:g('m-since')||String(new Date().getFullYear())});
@@ -467,13 +700,28 @@ function closeModal(){document.getElementById('modal-overlay').classList.remove(
 
 // ─── Delete confirmation ───────────────────────────────────────────────────────
 let pendingDelete={type:null,id:null};
-function confirmDelete(type,id,name){
+function confirmDelete(type, id, name){
+  if(type==='client'){
+    const blocked=TICKETS.filter(t=>t.client===name&&(t.status==='Open'||t.status==='Pending'));
+    if(blocked.length){
+      document.getElementById('confirm-title').textContent='Cannot delete client';
+      document.getElementById('confirm-msg').innerHTML=`
+        <strong>${esc(name)}</strong> has <strong>${blocked.length} open or pending ticket${blocked.length>1?'s':''}</strong> 
+        that must be resolved or closed before this client can be removed.`;
+      document.getElementById('confirm-ok-btn').style.display='none';
+      const overlay=document.getElementById('confirm-overlay');
+      overlay.classList.add('open');
+      return;
+    }
+  }
   pendingDelete={type,id};
   document.getElementById('confirm-title').textContent='Delete '+type+'?';
   document.getElementById('confirm-msg').innerHTML=`You are about to permanently delete <strong>"${esc(name)}"</strong>. This cannot be undone.`;
+  document.getElementById('confirm-ok-btn').style.display='';
   document.getElementById('confirm-ok-btn').onclick=executeDelete;
   document.getElementById('confirm-overlay').classList.add('open');
 }
+
 function executeDelete(){
   const{type,id}=pendingDelete;
   if(type==='client')CLIENTS=CLIENTS.filter(x=>x.id!==id);
@@ -481,7 +729,12 @@ function executeDelete(){
   else CONTACTS=CONTACTS.filter(x=>x.id!==id);
   saveToStorage();closeConfirm();closePanel();render();
 }
-function closeConfirm(){document.getElementById('confirm-overlay').classList.remove('open');pendingDelete={type:null,id:null};}
+
+function closeConfirm(){
+    document.getElementById('confirm-overlay').classList.remove('open');
+    document.getElementById('confirm-ok-btn').style.display='';
+    pendingDelete={type:null,id:null};
+}
 
 // ─── Reset ────────────────────────────────────────────────────────────────────
 function confirmReset(){
